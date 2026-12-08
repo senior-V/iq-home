@@ -34,6 +34,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){#wifiBtn.busy{animation:none}}
 .sensor{margin-top:34px}
 .sensor h2{text-align:center;margin:0 0 14px;font:600 1.4rem "IBM Plex Sans",sans-serif}
+.lnk{font:500 .9rem "IBM Plex Mono",monospace;margin-left:.45em}.lnk.ok{color:var(--ok)}.lnk.bad{color:var(--bad)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-align:center}
 .card .lab{font-weight:600;color:var(--mute)}
@@ -89,7 +90,7 @@ const WIN=12*36e5, STEP=6e4, GAP=12e5;   // окно графика 12 ч, ша�
 
 // Чтобы добавить датчик, достаточно добавить сюда ещё один блок (порядок полей = порядок значений в истории)
 const SENSORS=[
- {k:'E',title:'IQ Energy',f:[
+ {k:'E',title:'IQ Energy',link:true,f:[
    {id:'v',lab:'U',unit:'В',d:1,col:'#d9822b'},
    {id:'i',lab:'I',unit:'А',d:3,col:'#2f8fd0'},
    {id:'p',lab:'W',unit:'Вт',d:1,col:'#8a63d2'}]},
@@ -118,7 +119,7 @@ function mkChart(el,f){
 // ---- Разметка датчиков ----
 SENSORS.forEach(s=>{
   const sec=document.createElement('section'); sec.className='sensor';
-  sec.innerHTML=`<h2>${s.title}</h2><div class="cards">`+
+  sec.innerHTML=`<h2>${s.title}<span class="lnk" id="lk-${s.k}"></span></h2><div class="cards">`+
     s.f.map(f=>`<div class="card" style="border-top:3px solid ${f.col}"><div class="lab">${f.lab}</div><div class="val"><span id="v-${s.k}${f.id}">--</span> <small>${f.unit}</small></div><div class="ts" id="t-${s.k}${f.id}">нет данных</div></div>`).join('')+
     `</div>`+s.f.map(f=>`<div class="chart"><h3>${f.lab}, ${f.unit} за 12 часов</h3><div><canvas id="c-${s.k}${f.id}"></canvas></div></div>`).join('');
   $('#sensors').appendChild(sec);
@@ -159,6 +160,16 @@ function lastCards(s){
   });
 }
 
+// Связь с датчиком по ESP-NOW: (connect) / (error); при потере связи показания обнуляются
+function zeroCards(s){
+  s.f.forEach(f=>{$('#v-'+s.k+f.id).textContent=(0).toFixed(f.d);$('#t-'+s.k+f.id).textContent='нет связи';});
+}
+function setLink(k,ok){
+  const s=SENSORS.find(x=>x.k===k);if(!s||!s.link)return;
+  const e=$('#lk-'+k);e.textContent=ok?'(connect)':'(error)';e.className='lnk '+(ok?'ok':'bad');
+  if(!ok)zeroCards(s);
+}
+
 // ---- Toast ----
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),6000);}
 
@@ -166,7 +177,7 @@ let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('sh
 let dev,rxc,dec,rxBuf='',wq=Promise.resolve(),userDisc=false,queue=[];
 function setBle(text,on){$('#st').textContent=text;$('#dot').className='dot'+(on?' on':'');
   $('#bConn').classList.toggle('hide',!!on);$('#bDisc').classList.toggle('hide',!on);$('#wifiBtn').disabled=!on;
-  if(!on)$('#title').textContent='IQ Home';}
+  if(!on){$('#title').textContent='IQ Home';SENSORS.forEach(s=>{const e=$('#lk-'+s.k);if(e){e.textContent='';e.className='lnk';}});}}
 
 async function bleConnect(){
   if(!navigator.bluetooth){setBle('Web Bluetooth недоступен: нужен Chrome и страница по HTTPS',false);return;}
@@ -217,11 +228,12 @@ function onMsg(m){
   switch(m.m){
     case 'hello':
       $('#title').textContent=m.name;document.title=m.name;
-      wifiState(m.wifi);mem(m.st);
+      wifiState(m.wifi);mem(m.st);Object.entries(m.links||{}).forEach(([k,v])=>setLink(k,v));
       queue=SENSORS.map(s=>s.k);nextHist();break;
     case 'hist':loadHist(m.k,m.d);break;
     case 'hist_end':{const s=SENSORS.find(x=>x.k===m.k);if(s){s.loading=false;lastCards(s);}redraw();nextHist();break;}
     case 'live':onLive(m);break;
+    case 'state':setLink(m.k,m.ok);break;
     case 'net':nets.push(m);renderNets();break;
     case 'scan_end':scanning=false;renderNets();break;
     case 'wifi':onWifi(m);break;
@@ -249,7 +261,7 @@ function onWifi(m){
   clearTimeout(wTimer);
   if(!m.ok){wifiFail({password:'Неверный пароль',timeout:'Сеть не отвечает',empty:'Выберите сеть'}[m.err]||'Не удалось подключиться');return;}
   wifiState({ok:true,s:m.s,ip:m.ip,live:m.keep});
-  if(!m.keep)toast(`Роутер на канале ${m.ch}, датчики на канале ${m.ec}: плата подключается к сети только для синхронизации времени.`);
+  if(!m.keep)toast('Сеть сохранена. Плата подключается к ней только для синхронизации времени и затем отключается, чтобы не мешать приёму датчиков.');
 }
 function renderNets(){
   const box=$('#nets');box.textContent='';
