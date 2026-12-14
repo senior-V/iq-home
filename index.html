@@ -108,10 +108,10 @@
 <div id="log">Ожидание подключения…</div>
 
 <script>
-// ВАЖНО: замените UUID на те, что используются в вашем ble_link.py
-const UUID_SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-const UUID_TX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
-const UUID_RX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+// ПРАВИЛЬНЫЕ UUID из вашего ble_link.py
+const UUID_SVC = 'a1c70001-7b1e-4f6a-9d3c-2e5b8f4a6c10';
+const UUID_TX  = 'a1c70002-7b1e-4f6a-9d3c-2e5b8f4a6c10';
+const UUID_RX  = 'a1c70003-7b1e-4f6a-9d3c-2e5b8f4a6c10';
 
 let device, server, txChar, rxChar;
 const btnC = document.getElementById('btnC');
