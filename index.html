@@ -19,6 +19,8 @@
   .btn-d:hover { background: #a71d2a; }
   .btn-h  { background: #6c757d; color: #fff; }
   .btn-h:hover { background: #495057; }
+  .btn-f  { background: #fd7e14; color: #fff; }
+  .btn-f:hover { background: #c8620b; }
   button:disabled { opacity: .5; cursor: not-allowed; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -47,9 +49,11 @@
 
   #log { max-width: 1200px; margin: 0 auto; background: #1e1e1e; color: #7ee787;
          padding: 12px; border-radius: 8px; font-family: monospace; font-size: 12px;
-         height: 140px; overflow-y: auto; }
+         height: 180px; overflow-y: auto; }
   .warn { color: #ffcc66; }
   .err  { color: #ff7b72; }
+  .info { color: #79c0ff; }
+  .hint { color: #ffa657; font-style: italic; }
 </style>
 </head>
 <body>
@@ -59,6 +63,7 @@
 <div class="toolbar">
   <button id="btnC" class="btn-c">Подключиться по BLE</button>
   <button id="btnD" class="btn-d" disabled>Отключиться</button>
+  <button id="btnF" class="btn-f" title="Очистить кэш BLE этого устройства">Забыть устройство</button>
   <button id="btnH" class="btn-h" disabled>Загрузить историю (12 ч)</button>
 </div>
 
@@ -108,14 +113,15 @@
 <div id="log">Ожидание подключения…</div>
 
 <script>
-// ПРАВИЛЬНЫЕ UUID из вашего ble_link.py
+// UUID должны ТОЧНО совпадать с ble_link.py на плате
 const UUID_SVC = 'a1c70001-7b1e-4f6a-9d3c-2e5b8f4a6c10';
-const UUID_TX  = 'a1c70002-7b1e-4f6a-9d3c-2e5b8f4a6c10';
-const UUID_RX  = 'a1c70003-7b1e-4f6a-9d3c-2e5b8f4a6c10';
+const UUID_TX  = 'a1c70002-7b1e-4f6a-9d3c-2e5b8f4a6c10';  // плата → браузер (NOTIFY)
+const UUID_RX  = 'a1c70003-7b1e-4f6a-9d3c-2e5b8f4a6c10';  // браузер → плата (WRITE)
 
 let device, server, txChar, rxChar;
 const btnC = document.getElementById('btnC');
 const btnD = document.getElementById('btnD');
+const btnF = document.getElementById('btnF');
 const btnH = document.getElementById('btnH');
 const logEl = document.getElementById('log');
 
@@ -244,7 +250,7 @@ function onData(ev) {
       if (m.m === 'live')       applyLive(m);
       else if (m.m === 'state') setDot(m.k, !!m.ok);
       else if (m.m === 'hello') {
-        log('Подключено: ' + m.name);
+        log('Подключено: ' + m.name, 'info');
         if (m.links) for (const k in m.links) setDot(k, m.links[k]);
       }
       else if (m.m === 'hist') {
@@ -255,7 +261,7 @@ function onData(ev) {
         }
       }
       else if (m.m === 'hist_end') {
-        log('История ' + m.k + ': получено ' + m.n + ' точек');
+        log('История ' + m.k + ': получено ' + m.n + ' точек', 'info');
       }
       else { log('← ' + line); }
     } catch (e) { log('JSON error: ' + line, 'err'); }
@@ -268,34 +274,102 @@ async function connect() {
       log('Web Bluetooth не поддерживается. Используйте Chrome/Edge на ПК или Android.', 'err');
       return;
     }
-    log('Выберите устройство IQ Home…');
+    log('Шаг 1: выбор устройства IQ Home…', 'info');
     device = await navigator.bluetooth.requestDevice({
       filters: [{ namePrefix: 'IQ Home_' }],
       optionalServices: [UUID_SVC]
     });
+    log('Выбрано: ' + device.name);
     device.addEventListener('gattserverdisconnected', onDisc);
-    log('Подключение к GATT…');
+
+    log('Шаг 2: подключение к GATT серверу…', 'info');
     server = await device.gatt.connect();
-    const svc = await server.getPrimaryService(UUID_SVC);
-    txChar = await svc.getCharacteristic(UUID_TX);
-    rxChar = await svc.getCharacteristic(UUID_RX);
+
+    log('Шаг 3: получение сервиса ' + UUID_SVC + '…', 'info');
+    let svc;
+    try {
+      svc = await server.getPrimaryService(UUID_SVC);
+    } catch (e) {
+      log('❌ Сервис не найден: ' + e.message, 'err');
+      log('💡 Подсказка: откройте chrome://bluetooth-internals/#devices и нажмите "Forget" для этого устройства, затем перезагрузите страницу (Ctrl+F5).', 'hint');
+      log('💡 Также убедитесь, что UUID в ble_link.py на плате совпадают с UUID в index.html.', 'hint');
+      try { device.gatt.disconnect(); } catch(_) {}
+      return;
+    }
+
+    log('Шаг 4: получение характеристик…', 'info');
+    try {
+      txChar = await svc.getCharacteristic(UUID_TX);
+      log('  TX (NOTIFY) найден: ' + UUID_TX, 'info');
+    } catch (e) {
+      log('❌ TX характеристика не найдена: ' + e.message, 'err');
+      log('💡 Проверьте, что на плате TX UUID = ' + UUID_TX, 'hint');
+      try { device.gatt.disconnect(); } catch(_) {}
+      return;
+    }
+    try {
+      rxChar = await svc.getCharacteristic(UUID_RX);
+      log('  RX (WRITE) найден: ' + UUID_RX, 'info');
+    } catch (e) {
+      log('❌ RX характеристика не найдена: ' + e.message, 'err');
+      log('💡 Проверьте, что на плате RX UUID = ' + UUID_RX, 'hint');
+      try { device.gatt.disconnect(); } catch(_) {}
+      return;
+    }
+
+    log('Шаг 5: включение уведомлений…', 'info');
     await txChar.startNotifications();
     txChar.addEventListener('characteristicvaluechanged', onData);
 
     btnC.disabled = true; btnD.disabled = false; btnH.disabled = false;
-    log('Соединение установлено', 'warn');
+    log('✅ Соединение установлено', 'warn');
     send({ c: 'hello', t: Math.floor(Date.now()/1000) });
-  } catch (e) { log('Ошибка: ' + e, 'err'); }
+  } catch (e) {
+    log('❌ Ошибка: ' + e.name + ': ' + e.message, 'err');
+    if (e.message && e.message.toLowerCase().includes('not supported')) {
+      log('💡 Это обычно означает кэш BLE. Откройте chrome://bluetooth-internals/#devices, нажмите "Forget" для устройства, затем Ctrl+F5 на этой странице.', 'hint');
+    }
+  }
 }
 
 function onDisc() {
   log('Соединение разорвано', 'warn');
   btnC.disabled = false; btnD.disabled = true; btnH.disabled = true;
+  txChar = null; rxChar = null;
   setDot('E', false); setDot('M', false); setDot('H', false);
 }
 
 function disconnect() {
-  if (device && device.gatt.connected) device.gatt.disconnect();
+  if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
+}
+
+async function forgetDevice() {
+  try {
+    if (!navigator.bluetooth || !navigator.bluetooth.getDevices) {
+      log('Функция "Забыть" недоступна в этом браузере. Откройте chrome://bluetooth-internals/#devices вручную.', 'warn');
+      return;
+    }
+    const devices = await navigator.bluetooth.getDevices();
+    let forgotten = 0;
+    for (const d of devices) {
+      if (d.name && d.name.startsWith('IQ Home_')) {
+        try {
+          // forget() есть не во всех браузерах, но пробуем
+          if (typeof d.forget === 'function') {
+            await d.forget();
+            forgotten++;
+          }
+        } catch(_) {}
+      }
+    }
+    if (forgotten > 0) {
+      log('Забыто устройств: ' + forgotten + '. Теперь нажмите "Подключиться" заново.', 'info');
+    } else {
+      log('Устройства IQ Home не найдены в кэше (или forget() не поддерживается). Откройте chrome://bluetooth-internals/#devices вручную.', 'warn');
+    }
+  } catch (e) {
+    log('Ошибка forget: ' + e.message, 'err');
+  }
 }
 
 function send(obj) {
@@ -306,6 +380,7 @@ function send(obj) {
 
 btnC.addEventListener('click', connect);
 btnD.addEventListener('click', disconnect);
+btnF.addEventListener('click', forgetDevice);
 btnH.addEventListener('click', () => {
   log('Запрос истории…');
   send({ c: 'hist', k: 'E', h: 12 });
