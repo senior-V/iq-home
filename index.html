@@ -24,6 +24,7 @@
   .btn-h  { background: #fd7e14; color: #fff; }
   .btn-h:hover { background: #c8620b; }
   button:disabled { opacity: .5; cursor: not-allowed; }
+  #conn { display: inline-block; margin-left: 8px; font-size: 13px; color: #888; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
           gap: 20px; max-width: 1200px; margin: 0 auto 25px; }
@@ -35,6 +36,7 @@
          margin-right: 10px; transition: background .3s; }
   .dot.on  { background: #28a745; box-shadow: 0 0 6px #28a745; }
   .dot.off { background: #dc3545; }
+  .status-text { font-size: 0.85em; color: #888; margin-right: 8px; font-weight: normal; }
 
   .row { display: flex; justify-content: space-between; align-items: baseline;
          padding: 8px 0; border-bottom: 1px dashed #eee; }
@@ -43,14 +45,12 @@
   .val { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 1.25em; font-weight: 600; }
   .unit { font-size: .75em; color: #888; margin-left: 3px; font-weight: normal; }
 
-  /* ===== Стили для графиков (добавлены аккуратно) ===== */
-  .charts { max-width: 1200px; margin: 0 auto 25px; }
+  .charts { max-width: 1200px; margin: 0 auto 25px; display: none; }
   .chart-box { background: #fff; border-radius: 12px; padding: 15px;
                box-shadow: 0 4px 10px rgba(0,0,0,.06); margin-bottom: 20px; }
   .chart-box h3 { margin: 0 0 10px; font-size: 1em; color: #444; }
   .chart-box canvas { width: 100% !important; height: 220px !important; }
 
-  /* Wi-Fi панель */
   .wifi-panel { max-width: 600px; margin: 0 auto 25px; background: #fff;
                 border-radius: 12px; padding: 18px; box-shadow: 0 4px 10px rgba(0,0,0,.06);
                 display: none; }
@@ -86,12 +86,13 @@
   <button id="btnC" class="btn-c">Подключиться по BLE</button>
   <button id="btnD" class="btn-d" disabled>Отключиться</button>
   <button id="btnW" class="btn-w">Wi-Fi</button>
-  <button id="btnH" class="btn-h" disabled>Загрузить историю (12 ч)</button>
+  <button id="btnH" class="btn-h" disabled>История 12 ч</button>
+  <span id="conn">Не подключено</span>
 </div>
 
 <div class="grid">
   <div class="card">
-    <h2><span id="dot-E" class="dot"></span>IQ Energy</h2>
+    <h2><span id="dot-E" class="dot"></span><span id="status-E" class="status-text">—</span>IQ Energy</h2>
     <div class="row"><span class="lbl">Напряжение U</span>
       <span class="val"><span id="v-E-v">—</span><span class="unit">В</span></span></div>
     <div class="row"><span class="lbl">Ток I</span>
@@ -101,7 +102,7 @@
   </div>
 
   <div class="card">
-    <h2><span id="dot-M" class="dot"></span>IQ Meteo · Улица</h2>
+    <h2><span id="dot-M" class="dot"></span><span id="status-M" class="status-text">—</span>IQ Meteo · Улица</h2>
     <div class="row"><span class="lbl">Температура</span>
       <span class="val"><span id="v-M-t">—</span><span class="unit">°C</span></span></div>
     <div class="row"><span class="lbl">Влажность</span>
@@ -109,7 +110,7 @@
   </div>
 
   <div class="card">
-    <h2><span id="dot-H" class="dot"></span>IQ Meteo Home · Дом</h2>
+    <h2><span id="dot-H" class="dot"></span><span id="status-H" class="status-text">—</span>IQ Meteo Home · Дом</h2>
     <div class="row"><span class="lbl">Температура</span>
       <span class="val"><span id="v-H-t">—</span><span class="unit">°C</span></span></div>
     <div class="row"><span class="lbl">Влажность</span>
@@ -117,8 +118,7 @@
   </div>
 </div>
 
-<!-- ===== Блок графиков (добавлен аккуратно, не трогает карточки) ===== -->
-<div class="charts" id="chartsBlock" style="display:none;">
+<div class="charts" id="chartsBlock">
   <div class="chart-box">
     <h3>Электроэнергия (U / I / W)</h3>
     <canvas id="chE"></canvas>
@@ -133,7 +133,6 @@
   </div>
 </div>
 
-<!-- Wi-Fi панель -->
 <div class="wifi-panel" id="wifiPanel">
   <h3>Сети Wi-Fi</h3>
   <ul class="net-list" id="netList"></ul>
@@ -149,7 +148,7 @@
 <div id="log">Ожидание подключения…</div>
 
 <script>
-// ===== BLE UUID (из ble_link.py) =====
+// UUID из ble_link.py
 const UUID_SVC = 'a1c70001-7b1e-4f6a-9d3c-2e5b8f4a6c10';
 const UUID_TX  = 'a1c70002-7b1e-4f6a-9d3c-2e5b8f4a6c10';
 const UUID_RX  = 'a1c70003-7b1e-4f6a-9d3c-2e5b8f4a6c10';
@@ -159,9 +158,10 @@ const btnC = document.getElementById('btnC');
 const btnD = document.getElementById('btnD');
 const btnW = document.getElementById('btnW');
 const btnH = document.getElementById('btnH');
+const connEl = document.getElementById('conn');
 const logEl = document.getElementById('log');
 
-// ===== Wi-Fi элементы =====
+// Wi-Fi элементы
 const wifiPanel = document.getElementById('wifiPanel');
 const netList = document.getElementById('netList');
 const wifiForm = document.getElementById('wifiForm');
@@ -170,15 +170,14 @@ const wifiPw = document.getElementById('wifiPw');
 const btnWifiConnect = document.getElementById('btnWifiConnect');
 const btnWifiCancel = document.getElementById('btnWifiCancel');
 const wifiStatus = document.getElementById('wifiStatus');
-
 let selectedNet = null;
 let nets = [];
 
-// ===== Буферы для графиков (новые переменные, не конфликтуют) =====
+// Графики: буферы
 const MAX_POINTS = 300;
 const bufE = { t: [], v: [], i: [], p: [] };
-const bufT = { t: [], m: [], h: [] };   // улица
-const bufH = { t: [], m: [], h: [] };   // дом
+const bufT = { t: [], m: [], h: [] };
+const bufH = { t: [], m: [], h: [] };
 let chartsReady = false;
 let chE, chT, chH;
 
@@ -187,7 +186,6 @@ function fmtTime(ts) {
   return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 }
 
-// ===== Функция добавления данных в буферы (вызывается из handleLive) =====
 function pushLive(key, ts, vals) {
   const b = key === 'E' ? bufE : (key === 'M' ? bufT : bufH);
   b.t.push(ts);
@@ -201,10 +199,9 @@ function pushLive(key, ts, vals) {
   if (chartsReady) updateCharts();
 }
 
-// ===== Инициализация графиков (только если Chart.js загрузился) =====
 function initCharts() {
   if (typeof Chart === 'undefined') {
-    log('Chart.js не загружен, графики отключены', 'warn');
+    log('Chart.js не загружен — графики отключены', 'warn');
     return;
   }
   const commonOpts = (yLabel) => ({
@@ -277,7 +274,6 @@ function updateCharts() {
   chE.update('none'); chT.update('none'); chH.update('none');
 }
 
-// ===== Лог =====
 function log(msg, cls) {
   const t = new Date().toLocaleTimeString();
   const span = cls ? `<span class="${cls}">${msg}</span>` : msg;
@@ -285,32 +281,93 @@ function log(msg, cls) {
   logEl.scrollTop = logEl.scrollHeight;
 }
 
-// ===== Обработка live (СУЩЕСТВУЮЩАЯ ЛОГИКА + вызов pushLive) =====
+function setVal(id, v) { document.getElementById(id).textContent = v; }
+function setDot(k, ok) {
+  const dot = document.getElementById('dot-' + k);
+  const statusText = document.getElementById('status-' + k);
+  dot.className = 'dot ' + (ok ? 'on' : 'off');
+  statusText.textContent = ok ? '●' : '○';
+  statusText.style.color = ok ? '#28a745' : '#dc3545';
+}
+
 function handleLive(m) {
+  const ts = Math.floor(Date.now() / 1000);
   if (m.k === 'E') {
-    document.getElementById('v-E-v').textContent = m.v.toFixed(1);
-    document.getElementById('v-E-i').textContent = m.i.toFixed(3);
-    document.getElementById('v-E-p').textContent = m.p >= 1000 ? Math.round(m.p) : m.p.toFixed(1);
-    // Добавляем в буфер графиков
-    pushLive('E', Math.floor(Date.now()/1000), [m.v, m.i, m.p]);
+    setVal('v-E-v', m.v.toFixed(1));
+    setVal('v-E-i', m.i.toFixed(3));
+    setVal('v-E-p', m.p >= 1000 ? Math.round(m.p) : m.p.toFixed(1));
+    pushLive('E', ts, [m.v, m.i, m.p]);
   } else if (m.k === 'M' || m.k === 'H') {
-    document.getElementById('v-' + m.k + '-t').textContent = m.t.toFixed(1);
-    document.getElementById('v-' + m.k + '-h').textContent = Math.round(m.h);
-    // Добавляем в буфер графиков
-    pushLive(m.k, Math.floor(Date.now()/1000), [m.t, m.h]);
+    setVal('v-' + m.k + '-t', m.t.toFixed(1));
+    setVal('v-' + m.k + '-h', Math.round(m.h));
+    pushLive(m.k, ts, [m.t, m.h]);
   }
 }
 
 function handleState(m) {
-  const dot = document.getElementById('dot-' + m.k);
-  dot.className = 'dot ' + (m.ok ? 'on' : 'off');
+  setDot(m.k, !!m.ok);
 }
 
-// ===== BLE подключение =====
+let lineBuf = '';
+function onData(ev) {
+  lineBuf += new TextDecoder().decode(ev.target.value);
+  let idx;
+  while ((idx = lineBuf.indexOf('\n')) >= 0) {
+    const line = lineBuf.slice(0, idx).trim();
+    lineBuf = lineBuf.slice(idx + 1);
+    if (!line) continue;
+    try {
+      const m = JSON.parse(line);
+      if (m.m === 'live')       handleLive(m);
+      else if (m.m === 'state') handleState(m);
+      else if (m.m === 'hello') {
+        log('Подключено: ' + m.name, 'info');
+        if (m.links) {
+          if (m.links.E !== undefined) handleState({k:'E', ok:m.links.E});
+          if (m.links.M !== undefined) handleState({k:'M', ok:m.links.M});
+          if (m.links.H !== undefined) handleState({k:'H', ok:m.links.H});
+        }
+        if (m.st) {
+          log('Данные: ' + Math.round(m.st.used/1024) + ' КБ / лимит ' + Math.round(m.st.max/1024) + ' КБ, свободно ' + Math.round(m.st.free/1024) + ' КБ', 'info');
+        }
+        if (m.wifi && m.wifi.ok) {
+          log('Wi-Fi: ' + m.wifi.s + (m.wifi.live ? ' (в сети)' : ' (не в сети)'), 'info');
+        }
+      }
+      else if (m.m === 'net') {
+        nets.push(m);
+        renderNets();
+      }
+      else if (m.m === 'scan_end') {
+        log('Сканирование завершено: ' + m.n + ' сетей', 'info');
+      }
+      else if (m.m === 'wifi') {
+        wifiStatus.className = 'wifi-status ' + (m.ok ? 'ok' : 'err');
+        wifiStatus.textContent = m.ok ? ('Подключено: ' + m.s + ' (' + m.ip + ')') : ('Ошибка: ' + m.err);
+      }
+      else if (m.m === 'hist') {
+        for (const row of m.d) {
+          const ts = row[0];
+          if (m.k === 'E') pushLive('E', ts, [row[1], row[2], row[3]]);
+          else             pushLive(m.k, ts, [row[1], row[2]]);
+        }
+      }
+      else if (m.m === 'hist_end') {
+        log('История ' + m.k + ': получено ' + m.n + ' точек', 'info');
+      }
+      else {
+        log('← ' + line);
+      }
+    } catch (e) {
+      log('JSON error: ' + line, 'err');
+    }
+  }
+}
+
 async function connect() {
   try {
     if (!navigator.bluetooth) {
-      log('Web Bluetooth не поддерживается. Используйте Chrome/Edge.', 'err');
+      log('Web Bluetooth не поддерживается. Используйте Chrome/Edge на ПК или Android.', 'err');
       return;
     }
     log('Выберите устройство IQ Home…');
@@ -327,73 +384,36 @@ async function connect() {
     await txChar.startNotifications();
     txChar.addEventListener('characteristicvaluechanged', onData);
 
-    btnC.disabled = true; btnD.disabled = false; btnH.disabled = false;
+    btnC.disabled = true;
+    btnD.disabled = false;
+    btnH.disabled = false;
+    connEl.textContent = 'Подключено: ' + device.name;
+    connEl.style.color = '#28a745';
     log('Соединение установлено', 'warn');
-    send({ c: 'hello', t: Math.floor(Date.now()/1000) });
+    send({ c: 'hello', t: Math.floor(Date.now() / 1000) });
   } catch (e) {
-    log('Ошибка: ' + e.message, 'err');
+    log('Ошибка: ' + e.name + ': ' + e.message, 'err');
     if (e.message && e.message.toLowerCase().includes('not supported')) {
-      log('Откройте chrome://bluetooth-internals/#devices и нажмите Forget', 'warn');
+      log('Откройте chrome://bluetooth-internals/#devices и нажмите Forget для устройства, затем Ctrl+F5', 'warn');
     }
   }
 }
 
 function onDisc() {
   log('Соединение разорвано', 'warn');
-  btnC.disabled = false; btnD.disabled = true; btnH.disabled = true;
-  document.getElementById('dot-E').className = 'dot off';
-  document.getElementById('dot-M').className = 'dot off';
-  document.getElementById('dot-H').className = 'dot off';
+  btnC.disabled = false;
+  btnD.disabled = true;
+  btnH.disabled = true;
+  connEl.textContent = 'Не подключено';
+  connEl.style.color = '#888';
+  setDot('E', false);
+  setDot('M', false);
+  setDot('H', false);
 }
 
 function disconnect() {
-  if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
-}
-
-// ===== Обработка входящих данных =====
-let lineBuf = '';
-function onData(ev) {
-  lineBuf += new TextDecoder().decode(ev.target.value);
-  let idx;
-  while ((idx = lineBuf.indexOf('\n')) >= 0) {
-    const line = lineBuf.slice(0, idx).trim();
-    lineBuf = lineBuf.slice(idx + 1);
-    if (!line) continue;
-    try {
-      const m = JSON.parse(line);
-      if (m.m === 'live')       handleLive(m);
-      else if (m.m === 'state') handleState(m);
-      else if (m.m === 'hello') {
-        log('Подключено: ' + m.name);
-        if (m.links) {
-          if (m.links.E !== undefined) handleState({k:'E', ok:m.links.E});
-          if (m.links.M !== undefined) handleState({k:'M', ok:m.links.M});
-          if (m.links.H !== undefined) handleState({k:'H', ok:m.links.H});
-        }
-      }
-      else if (m.m === 'net') {
-        nets.push(m);
-        renderNets();
-      }
-      else if (m.m === 'scan_end') {
-        log('Сканирование завершено: ' + m.n + ' сетей');
-      }
-      else if (m.m === 'wifi') {
-        wifiStatus.className = 'wifi-status ' + (m.ok ? 'ok' : 'err');
-        wifiStatus.textContent = m.ok ? ('Подключено: ' + m.s + ' (' + m.ip + ')') : ('Ошибка: ' + m.err);
-      }
-      else if (m.m === 'hist') {
-        for (const row of m.d) {
-          const ts = row[0];
-          if (m.k === 'E') pushLive('E', ts, [row[1], row[2], row[3]]);
-          else             pushLive(m.k, ts, [row[1], row[2]]);
-        }
-      }
-      else if (m.m === 'hist_end') {
-        log('История ' + m.k + ': ' + m.n + ' точек');
-      }
-      else { log('← ' + line); }
-    } catch (e) { log('JSON error: ' + line, 'err'); }
+  if (device && device.gatt && device.gatt.connected) {
+    device.gatt.disconnect();
   }
 }
 
@@ -403,7 +423,7 @@ function send(obj) {
   rxChar.writeValue(data).catch(e => log('TX error: ' + e, 'err'));
 }
 
-// ===== Wi-Fi функции =====
+// Wi-Fi функции
 btnW.addEventListener('click', () => {
   wifiPanel.classList.toggle('show');
   if (wifiPanel.classList.contains('show')) {
@@ -417,7 +437,7 @@ function renderNets() {
   netList.innerHTML = '';
   nets.forEach((n, i) => {
     const li = document.createElement('li');
-    li.innerHTML = `<span>${n.s}</span><span class="net-rssi">${n.r} dBm</span>`;
+    li.innerHTML = '<span>' + n.s + '</span><span class="net-rssi">' + n.r + ' dBm · ch' + n.c + '</span>';
     li.onclick = () => {
       document.querySelectorAll('.net-list li').forEach(x => x.classList.remove('selected'));
       li.classList.add('selected');
@@ -444,7 +464,6 @@ btnWifiConnect.addEventListener('click', () => {
   wifiForm.style.display = 'none';
 });
 
-// ===== Кнопка истории =====
 btnH.addEventListener('click', () => {
   log('Запрос истории…');
   send({ c: 'hist', k: 'E', h: 12 });
@@ -452,13 +471,11 @@ btnH.addEventListener('click', () => {
   send({ c: 'hist', k: 'H', h: 12 });
 });
 
-// ===== Обработчики кнопок =====
 btnC.addEventListener('click', connect);
 btnD.addEventListener('click', disconnect);
 
-// ===== Инициализация графиков после загрузки страницы =====
 window.addEventListener('load', () => {
-  setTimeout(initCharts, 500);  // даём Chart.js время загрузиться
+  setTimeout(initCharts, 500);
 });
 </script>
 </body>
