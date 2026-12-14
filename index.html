@@ -86,9 +86,8 @@ input{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-r
 const SERVICE='a1c70001-7b1e-4f6a-9d3c-2e5b8f4a6c10',
       RX='a1c70002-7b1e-4f6a-9d3c-2e5b8f4a6c10',
       TX='a1c70003-7b1e-4f6a-9d3c-2e5b8f4a6c10';
-const WIN=12*36e5, STEP=6e4, GAP=12e5;   // окно графика 12 ч, шаг живых точек 1 мин, разрыв линии от 20 мин
+const WIN=12*36e5, STEP=6e4, GAP=12e5;
 
-// Чтобы добавить датчик, достаточно добавить сюда ещё один блок (порядок полей = порядок значений в истории)
 const SENSORS=[
  {k:'E',title:'IQ Energy',link:true,f:[
    {id:'v',lab:'U',unit:'В',d:1,col:'#d9822b'},
@@ -119,7 +118,6 @@ function mkChart(el,f){
               y:{title:{display:true,text:f.lab+', '+f.unit},grid:{color:css('--grid')}}}}});
 }
 
-// ---- Разметка датчиков ----
 SENSORS.forEach(s=>{
   const sec=document.createElement('section'); sec.className='sensor';
   sec.innerHTML=`<h2>${s.title}<span class="lnk" id="lk-${s.k}"></span></h2><div class="cards">`+
@@ -163,7 +161,6 @@ function lastCards(s){
   });
 }
 
-// Связь с датчиком по ESP-NOW: (connect) / (error); при потере связи показания обнуляются
 function zeroCards(s){
   s.f.forEach(f=>{$('#v-'+s.k+f.id).textContent=(0).toFixed(f.d);$('#t-'+s.k+f.id).textContent='нет связи';});
 }
@@ -173,10 +170,8 @@ function setLink(k,ok){
   if(!ok)zeroCards(s);
 }
 
-// ---- Toast ----
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),6000);}
 
-// ---- BLE ----
 let dev,rxc,dec,rxBuf='',wq=Promise.resolve(),userDisc=false,queue=[];
 function setBle(text,on){$('#st').textContent=text;$('#dot').className='dot'+(on?' on':'');
   $('#bConn').classList.toggle('hide',!!on);$('#bDisc').classList.toggle('hide',!on);$('#wifiBtn').disabled=!on;
@@ -245,7 +240,6 @@ function onMsg(m){
 function mem(st){const kb=n=>Math.round(n/1024);
   $('#mem').textContent=st?`Память платы: данные ${kb(st.used)} из ${kb(st.max)} КБ, свободно ${kb(st.free)} КБ. Хранение: 31 день.`:'';}
 
-// ---- Wi-Fi ----
 const wb=$('#wifiBtn'),wd=$('#wd');let nets=[],sel=null,scanning=false,wTimer;
 function wifiState(w){
   wb.className='';wb.textContent='';
