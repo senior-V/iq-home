@@ -2,481 +2,296 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IQ Home</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-         background: #f4f6fa; color: #222; margin: 0; padding: 20px; }
-  h1 { text-align: center; margin: 0 0 20px; }
-  .toolbar { text-align: center; margin-bottom: 25px; }
-  button { padding: 10px 18px; font-size: 15px; border: none; border-radius: 8px;
-           cursor: pointer; margin: 4px; transition: background .2s; }
-  .btn-c  { background: #007bff; color: #fff; }
-  .btn-c:hover { background: #0056b3; }
-  .btn-d  { background: #dc3545; color: #fff; }
-  .btn-d:hover { background: #a71d2a; }
-  .btn-w  { background: #28a745; color: #fff; }
-  .btn-w:hover { background: #1e7e34; }
-  .btn-s  { background: #6c757d; color: #fff; }
-  .btn-s:hover { background: #495057; }
-  .btn-h  { background: #fd7e14; color: #fff; }
-  .btn-h:hover { background: #c8620b; }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  #conn { display: inline-block; margin-left: 8px; font-size: 13px; color: #888; }
-
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-          gap: 20px; max-width: 1200px; margin: 0 auto 25px; }
-  .card { background: #fff; border-radius: 12px; padding: 18px;
-          box-shadow: 0 4px 10px rgba(0,0,0,.06); }
-  .card h2 { margin: 0 0 12px; font-size: 1.15em; display: flex; align-items: center;
-             border-bottom: 2px solid #eee; padding-bottom: 10px; }
-  .dot { width: 12px; height: 12px; border-radius: 50%; background: #bbb;
-         margin-right: 10px; transition: background .3s; }
-  .dot.on  { background: #28a745; box-shadow: 0 0 6px #28a745; }
-  .dot.off { background: #dc3545; }
-  .status-text { font-size: 0.85em; color: #888; margin-right: 8px; font-weight: normal; }
-
-  .row { display: flex; justify-content: space-between; align-items: baseline;
-         padding: 8px 0; border-bottom: 1px dashed #eee; }
-  .row:last-child { border-bottom: none; }
-  .lbl { color: #666; }
-  .val { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 1.25em; font-weight: 600; }
-  .unit { font-size: .75em; color: #888; margin-left: 3px; font-weight: normal; }
-
-  .charts { max-width: 1200px; margin: 0 auto 25px; display: none; }
-  .chart-box { background: #fff; border-radius: 12px; padding: 15px;
-               box-shadow: 0 4px 10px rgba(0,0,0,.06); margin-bottom: 20px; }
-  .chart-box h3 { margin: 0 0 10px; font-size: 1em; color: #444; }
-  .chart-box canvas { width: 100% !important; height: 220px !important; }
-
-  .wifi-panel { max-width: 600px; margin: 0 auto 25px; background: #fff;
-                border-radius: 12px; padding: 18px; box-shadow: 0 4px 10px rgba(0,0,0,.06);
-                display: none; }
-  .wifi-panel.show { display: block; }
-  .wifi-panel h3 { margin: 0 0 12px; }
-  .net-list { list-style: none; padding: 0; margin: 0; }
-  .net-list li { padding: 8px 12px; border: 1px solid #eee; border-radius: 6px;
-                 margin-bottom: 6px; cursor: pointer; display: flex;
-                 justify-content: space-between; align-items: center; }
-  .net-list li:hover { background: #f8f9fa; }
-  .net-list li.selected { background: #e7f1ff; border-color: #007bff; }
-  .net-rssi { color: #888; font-size: .9em; }
-  .wifi-form { margin-top: 12px; }
-  .wifi-form input { width: 100%; padding: 8px; margin-bottom: 8px;
-                     border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
-  .wifi-status { margin-top: 10px; padding: 8px; border-radius: 6px; font-size: .9em; }
-  .wifi-status.ok { background: #d4edda; color: #155724; }
-  .wifi-status.err { background: #f8d7da; color: #721c24; }
-
-  #log { max-width: 1200px; margin: 0 auto; background: #1e1e1e; color: #7ee787;
-         padding: 12px; border-radius: 8px; font-family: monospace; font-size: 12px;
-         height: 140px; overflow-y: auto; }
-  .warn { color: #ffcc66; }
-  .err  { color: #ff7b72; }
-  .info { color: #79c0ff; }
+:root{--bg:#e9eff2;--card:#fbfdfe;--ink:#10222b;--mute:#5d7280;--line:#cfdce3;--acc:#0b6e8a;--ok:#178a4a;--bad:#d62f2f;--grid:rgba(16,34,43,.08)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b161d;--card:#112430;--ink:#e4eef3;--mute:#84a0b0;--line:#1f3745;--acc:#4cc3e6;--ok:#2fb86b;--bad:#ff5a5a;--grid:rgba(228,238,243,.08)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+.top{padding:20px 16px 16px;text-align:center;border-bottom:1px solid var(--line);background:var(--card)}
+.top h1{margin:0;font:600 1.35rem "IBM Plex Mono",monospace;letter-spacing:.02em;overflow-wrap:anywhere}
+.wrap{max-width:980px;margin:0 auto;padding:18px 14px 40px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button{font:inherit;cursor:pointer;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 16px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.hide{display:none!important}
+.stat{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0 4px;color:var(--mute);font-size:.9rem}
+.dot{width:10px;height:10px;border-radius:50%;background:#98a6af}.dot.on{background:var(--ok)}
+#wifiBtn{min-width:130px;display:flex;flex-direction:column;align-items:center;line-height:1.25}
+#wifiBtn small{font:500 .78rem "IBM Plex Mono",monospace}
+#wifiBtn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+#wifiBtn.busy{animation:pulse 1s infinite}
+#wifiBtn.fail{animation:blink .5s infinite}
+@keyframes blink{50%{background:var(--bad);border-color:var(--bad);color:#fff}}
+@keyframes pulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){#wifiBtn.busy{animation:none}}
+.sensor{margin-top:34px}
+.sensor h2{text-align:center;margin:0 0 14px;font:600 1.4rem "IBM Plex Sans",sans-serif}
+.lnk{font:500 .9rem "IBM Plex Mono",monospace;margin-left:.45em}.lnk.ok{color:var(--ok)}.lnk.bad{color:var(--bad)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-align:center}
+.card .lab{font-weight:600;color:var(--mute)}
+.card .val{font:600 2.1rem/1.25 "IBM Plex Mono",monospace}
+.card .val small{font-size:.9rem;color:var(--mute);font-weight:500}
+.card .ts{font-size:.76rem;color:var(--mute)}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.chart h3{margin:0 0 6px;font-size:.9rem;font-weight:500;color:var(--mute)}
+.chart div{position:relative;height:210px}
+.foot{text-align:center;color:var(--mute);font-size:.82rem;margin-top:30px}
+dialog{width:min(420px,92vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 10px}
+#nets{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto;margin-bottom:12px;color:var(--mute)}
+.net{text-align:left;display:flex;justify-content:space-between;gap:10px}
+.net.sel{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+input{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:12px}
+.row{display:flex;gap:8px;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
 </style>
 </head>
 <body>
-
-<h1>IQ Home</h1>
-
-<div class="toolbar">
-  <button id="btnC" class="btn-c">Подключиться по BLE</button>
-  <button id="btnD" class="btn-d" disabled>Отключиться</button>
-  <button id="btnW" class="btn-w">Wi-Fi</button>
-  <button id="btnH" class="btn-h" disabled>История 12 ч</button>
-  <span id="conn">Не подключено</span>
+<div class="top"><h1 id="title">IQ Home</h1></div>
+<div class="wrap">
+  <div class="bar">
+    <button id="bConn" class="pri">Подключиться по BLE</button>
+    <button id="bDisc" class="hide">Отключиться</button>
+    <button id="wifiBtn" disabled>Wi-Fi</button>
+  </div>
+  <div class="stat"><span class="dot" id="dot"></span><span id="st">Не подключено</span></div>
+  <div id="sensors"></div>
+  <p class="foot" id="mem"></p>
 </div>
 
-<div class="grid">
-  <div class="card">
-    <h2><span id="dot-E" class="dot"></span><span id="status-E" class="status-text">—</span>IQ Energy</h2>
-    <div class="row"><span class="lbl">Напряжение U</span>
-      <span class="val"><span id="v-E-v">—</span><span class="unit">В</span></span></div>
-    <div class="row"><span class="lbl">Ток I</span>
-      <span class="val"><span id="v-E-i">—</span><span class="unit">А</span></span></div>
-    <div class="row"><span class="lbl">Мощность W</span>
-      <span class="val"><span id="v-E-p">—</span><span class="unit">Вт</span></span></div>
-  </div>
-
-  <div class="card">
-    <h2><span id="dot-M" class="dot"></span><span id="status-M" class="status-text">—</span>IQ Meteo · Улица</h2>
-    <div class="row"><span class="lbl">Температура</span>
-      <span class="val"><span id="v-M-t">—</span><span class="unit">°C</span></span></div>
-    <div class="row"><span class="lbl">Влажность</span>
-      <span class="val"><span id="v-M-h">—</span><span class="unit">%</span></span></div>
-  </div>
-
-  <div class="card">
-    <h2><span id="dot-H" class="dot"></span><span id="status-H" class="status-text">—</span>IQ Meteo Home · Дом</h2>
-    <div class="row"><span class="lbl">Температура</span>
-      <span class="val"><span id="v-H-t">—</span><span class="unit">°C</span></span></div>
-    <div class="row"><span class="lbl">Влажность</span>
-      <span class="val"><span id="v-H-h">—</span><span class="unit">%</span></span></div>
-  </div>
-</div>
-
-<div class="charts" id="chartsBlock">
-  <div class="chart-box">
-    <h3>Электроэнергия (U / I / W)</h3>
-    <canvas id="chE"></canvas>
-  </div>
-  <div class="chart-box">
-    <h3>Температура (Улица / Дом)</h3>
-    <canvas id="chT"></canvas>
-  </div>
-  <div class="chart-box">
-    <h3>Влажность (Улица / Дом)</h3>
-    <canvas id="chH"></canvas>
-  </div>
-</div>
-
-<div class="wifi-panel" id="wifiPanel">
+<dialog id="wd">
   <h3>Сети Wi-Fi</h3>
-  <ul class="net-list" id="netList"></ul>
-  <div class="wifi-form" id="wifiForm" style="display:none;">
-    <input type="text" id="wifiSsid" placeholder="SSID" readonly>
-    <input type="password" id="wifiPw" placeholder="Пароль">
-    <button id="btnWifiConnect" class="btn-w">Подключить</button>
-    <button id="btnWifiCancel" class="btn-s">Отмена</button>
+  <div id="nets"></div>
+  <input id="pw" type="password" placeholder="Пароль сети" autocomplete="off">
+  <div class="row">
+    <button id="wScan">Обновить</button>
+    <button id="wCancel">Отмена</button>
+    <button id="wGo" class="pri">Подключить</button>
   </div>
-  <div class="wifi-status" id="wifiStatus"></div>
-</div>
-
-<div id="log">Ожидание подключения…</div>
+</dialog>
+<div id="toast" role="status"></div>
 
 <script>
-// UUID из ble_link.py
-const UUID_SVC = 'a1c70001-7b1e-4f6a-9d3c-2e5b8f4a6c10';
-const UUID_TX  = 'a1c70002-7b1e-4f6a-9d3c-2e5b8f4a6c10';
-const UUID_RX  = 'a1c70003-7b1e-4f6a-9d3c-2e5b8f4a6c10';
+const SERVICE='a1c70001-7b1e-4f6a-9d3c-2e5b8f4a6c10',
+      RX='a1c70002-7b1e-4f6a-9d3c-2e5b8f4a6c10',
+      TX='a1c70003-7b1e-4f6a-9d3c-2e5b8f4a6c10';
+const WIN=12*36e5, STEP=6e4, GAP=12e5;   // окно графика 12 ч, шаг живых точек 1 мин, разрыв линии от 20 мин
 
-let device, server, txChar, rxChar;
-const btnC = document.getElementById('btnC');
-const btnD = document.getElementById('btnD');
-const btnW = document.getElementById('btnW');
-const btnH = document.getElementById('btnH');
-const connEl = document.getElementById('conn');
-const logEl = document.getElementById('log');
+// Чтобы добавить датчик, достаточно добавить сюда ещё один блок (порядок полей = порядок значений в истории)
+const SENSORS=[
+ {k:'E',title:'IQ Energy',link:true,f:[
+   {id:'v',lab:'U',unit:'В',d:1,col:'#d9822b'},
+   {id:'i',lab:'I',unit:'А',d:3,col:'#2f8fd0'},
+   {id:'p',lab:'W',unit:'Вт',d:1,col:'#8a63d2'}]},
+ {k:'M',title:'IQ Meteo · Улица',link:true,f:[
+   {id:'t',lab:'T',unit:'°C',d:1,col:'#d6453d'},
+   {id:'h',lab:'H',unit:'%',d:0,col:'#1f9d8f'}]},
+ {k:'H',title:'IQ Meteo Home · Дом',link:true,f:[
+   {id:'t',lab:'T',unit:'°C',d:1,col:'#e67e22'},
+   {id:'h',lab:'H',unit:'%',d:0,col:'#27ae60'}]},
+];
 
-// Wi-Fi элементы
-const wifiPanel = document.getElementById('wifiPanel');
-const netList = document.getElementById('netList');
-const wifiForm = document.getElementById('wifiForm');
-const wifiSsid = document.getElementById('wifiSsid');
-const wifiPw = document.getElementById('wifiPw');
-const btnWifiConnect = document.getElementById('btnWifiConnect');
-const btnWifiCancel = document.getElementById('btnWifiCancel');
-const wifiStatus = document.getElementById('wifiStatus');
-let selectedNet = null;
-let nets = [];
+const $=s=>document.querySelector(s);
+const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
+Chart.defaults.color=css('--mute'); Chart.defaults.font.size=11;
+const tz=new Date().getTimezoneOffset()*6e4;
+const hm=v=>new Date(v).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 
-// Графики: буферы
-const MAX_POINTS = 300;
-const bufE = { t: [], v: [], i: [], p: [] };
-const bufT = { t: [], m: [], h: [] };
-const bufH = { t: [], m: [], h: [] };
-let chartsReady = false;
-let chE, chT, chH;
-
-function fmtTime(ts) {
-  const d = new Date(ts * 1000);
-  return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+function ticks(sc){const st=2*36e5;sc.ticks=[];for(let t=Math.ceil((sc.min-tz)/st)*st+tz;t<=sc.max;t+=st)sc.ticks.push({value:t});}
+function mkChart(el,f){
+  return new Chart(el,{type:'line',
+    data:{datasets:[{data:f.pts,borderColor:f.col,backgroundColor:f.col+'22',borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.2,fill:true,spanGaps:false}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      interaction:{mode:'nearest',axis:'x',intersect:false},
+      plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>new Date(i[0].parsed.x).toLocaleString()}}},
+      scales:{x:{type:'linear',min:0,max:1,afterBuildTicks:ticks,ticks:{callback:hm,maxRotation:0},grid:{color:css('--grid')}},
+              y:{title:{display:true,text:f.lab+', '+f.unit},grid:{color:css('--grid')}}}}});
 }
 
-function pushLive(key, ts, vals) {
-  const b = key === 'E' ? bufE : (key === 'M' ? bufT : bufH);
-  b.t.push(ts);
-  if (key === 'E') { b.v.push(vals[0]); b.i.push(vals[1]); b.p.push(vals[2]); }
-  else             { b.m.push(vals[0]); b.h.push(vals[1]); }
-  if (b.t.length > MAX_POINTS) {
-    b.t.shift();
-    if (key === 'E') { b.v.shift(); b.i.shift(); b.p.shift(); }
-    else             { b.m.shift(); b.h.shift(); }
-  }
-  if (chartsReady) updateCharts();
-}
-
-function initCharts() {
-  if (typeof Chart === 'undefined') {
-    log('Chart.js не загружен — графики отключены', 'warn');
-    return;
-  }
-  const commonOpts = (yLabel) => ({
-    responsive: true, maintainAspectRatio: false, animation: false,
-    scales: {
-      x: { type: 'linear', ticks: { callback: v => fmtTime(v) }, grid: { color: '#eee' } },
-      y: { title: { display: true, text: yLabel }, grid: { color: '#eee' } }
-    },
-    plugins: { legend: { position: 'bottom' }, tooltip: {
-      callbacks: { title: ctx => fmtTime(ctx[0].parsed.x) }
-    }}
-  });
-
-  chE = new Chart(document.getElementById('chE'), {
-    type: 'line',
-    data: {
-      datasets: [
-        { label: 'U, В',  data: [], borderColor: '#007bff', yAxisID: 'y',  pointRadius: 0, borderWidth: 1.5 },
-        { label: 'I, А',  data: [], borderColor: '#28a745', yAxisID: 'y1', pointRadius: 0, borderWidth: 1.5 },
-        { label: 'W, Вт', data: [], borderColor: '#dc3545', yAxisID: 'y2', pointRadius: 0, borderWidth: 1.5 }
-      ]
-    },
-    options: {
-      ...commonOpts(''),
-      scales: {
-        x:  { type: 'linear', ticks: { callback: v => fmtTime(v) }, grid: { color: '#eee' } },
-        y:  { type: 'linear', position: 'left',  title: { display: true, text: 'U, В'  } },
-        y1: { type: 'linear', position: 'right', title: { display: true, text: 'I, А'  }, grid: { drawOnChartArea: false } },
-        y2: { type: 'linear', position: 'right', title: { display: true, text: 'W, Вт' }, grid: { drawOnChartArea: false }, offset: true }
-      }
-    }
-  });
-
-  chT = new Chart(document.getElementById('chT'), {
-    type: 'line',
-    data: {
-      datasets: [
-        { label: 'Улица, °C', data: [], borderColor: '#17a2b8', pointRadius: 0, borderWidth: 1.5 },
-        { label: 'Дом, °C',   data: [], borderColor: '#fd7e14', pointRadius: 0, borderWidth: 1.5 }
-      ]
-    },
-    options: commonOpts('°C')
-  });
-
-  chH = new Chart(document.getElementById('chH'), {
-    type: 'line',
-    data: {
-      datasets: [
-        { label: 'Улица, %', data: [], borderColor: '#17a2b8', pointRadius: 0, borderWidth: 1.5 },
-        { label: 'Дом, %',   data: [], borderColor: '#fd7e14', pointRadius: 0, borderWidth: 1.5 }
-      ]
-    },
-    options: commonOpts('%')
-  });
-
-  chartsReady = true;
-  document.getElementById('chartsBlock').style.display = 'block';
-  log('Графики инициализированы', 'info');
-}
-
-function updateCharts() {
-  if (!chartsReady) return;
-  chE.data.datasets[0].data = bufE.t.map((t, i) => ({ x: t, y: bufE.v[i] }));
-  chE.data.datasets[1].data = bufE.t.map((t, i) => ({ x: t, y: bufE.i[i] }));
-  chE.data.datasets[2].data = bufE.t.map((t, i) => ({ x: t, y: bufE.p[i] }));
-  chT.data.datasets[0].data = bufT.t.map((t, i) => ({ x: t, y: bufT.m[i] }));
-  chT.data.datasets[1].data = bufH.t.map((t, i) => ({ x: t, y: bufH.m[i] }));
-  chH.data.datasets[0].data = bufT.t.map((t, i) => ({ x: t, y: bufT.h[i] }));
-  chH.data.datasets[1].data = bufH.t.map((t, i) => ({ x: t, y: bufH.h[i] }));
-  chE.update('none'); chT.update('none'); chH.update('none');
-}
-
-function log(msg, cls) {
-  const t = new Date().toLocaleTimeString();
-  const span = cls ? `<span class="${cls}">${msg}</span>` : msg;
-  logEl.innerHTML += `[${t}] ${span}<br>`;
-  logEl.scrollTop = logEl.scrollHeight;
-}
-
-function setVal(id, v) { document.getElementById(id).textContent = v; }
-function setDot(k, ok) {
-  const dot = document.getElementById('dot-' + k);
-  const statusText = document.getElementById('status-' + k);
-  dot.className = 'dot ' + (ok ? 'on' : 'off');
-  statusText.textContent = ok ? '●' : '○';
-  statusText.style.color = ok ? '#28a745' : '#dc3545';
-}
-
-function handleLive(m) {
-  const ts = Math.floor(Date.now() / 1000);
-  if (m.k === 'E') {
-    setVal('v-E-v', m.v.toFixed(1));
-    setVal('v-E-i', m.i.toFixed(3));
-    setVal('v-E-p', m.p >= 1000 ? Math.round(m.p) : m.p.toFixed(1));
-    pushLive('E', ts, [m.v, m.i, m.p]);
-  } else if (m.k === 'M' || m.k === 'H') {
-    setVal('v-' + m.k + '-t', m.t.toFixed(1));
-    setVal('v-' + m.k + '-h', Math.round(m.h));
-    pushLive(m.k, ts, [m.t, m.h]);
-  }
-}
-
-function handleState(m) {
-  setDot(m.k, !!m.ok);
-}
-
-let lineBuf = '';
-function onData(ev) {
-  lineBuf += new TextDecoder().decode(ev.target.value);
-  let idx;
-  while ((idx = lineBuf.indexOf('\n')) >= 0) {
-    const line = lineBuf.slice(0, idx).trim();
-    lineBuf = lineBuf.slice(idx + 1);
-    if (!line) continue;
-    try {
-      const m = JSON.parse(line);
-      if (m.m === 'live')       handleLive(m);
-      else if (m.m === 'state') handleState(m);
-      else if (m.m === 'hello') {
-        log('Подключено: ' + m.name, 'info');
-        if (m.links) {
-          if (m.links.E !== undefined) handleState({k:'E', ok:m.links.E});
-          if (m.links.M !== undefined) handleState({k:'M', ok:m.links.M});
-          if (m.links.H !== undefined) handleState({k:'H', ok:m.links.H});
-        }
-        if (m.st) {
-          log('Данные: ' + Math.round(m.st.used/1024) + ' КБ / лимит ' + Math.round(m.st.max/1024) + ' КБ, свободно ' + Math.round(m.st.free/1024) + ' КБ', 'info');
-        }
-        if (m.wifi && m.wifi.ok) {
-          log('Wi-Fi: ' + m.wifi.s + (m.wifi.live ? ' (в сети)' : ' (не в сети)'), 'info');
-        }
-      }
-      else if (m.m === 'net') {
-        nets.push(m);
-        renderNets();
-      }
-      else if (m.m === 'scan_end') {
-        log('Сканирование завершено: ' + m.n + ' сетей', 'info');
-      }
-      else if (m.m === 'wifi') {
-        wifiStatus.className = 'wifi-status ' + (m.ok ? 'ok' : 'err');
-        wifiStatus.textContent = m.ok ? ('Подключено: ' + m.s + ' (' + m.ip + ')') : ('Ошибка: ' + m.err);
-      }
-      else if (m.m === 'hist') {
-        for (const row of m.d) {
-          const ts = row[0];
-          if (m.k === 'E') pushLive('E', ts, [row[1], row[2], row[3]]);
-          else             pushLive(m.k, ts, [row[1], row[2]]);
-        }
-      }
-      else if (m.m === 'hist_end') {
-        log('История ' + m.k + ': получено ' + m.n + ' точек', 'info');
-      }
-      else {
-        log('← ' + line);
-      }
-    } catch (e) {
-      log('JSON error: ' + line, 'err');
-    }
-  }
-}
-
-async function connect() {
-  try {
-    if (!navigator.bluetooth) {
-      log('Web Bluetooth не поддерживается. Используйте Chrome/Edge на ПК или Android.', 'err');
-      return;
-    }
-    log('Выберите устройство IQ Home…');
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ namePrefix: 'IQ Home_' }],
-      optionalServices: [UUID_SVC]
-    });
-    device.addEventListener('gattserverdisconnected', onDisc);
-    log('Подключение к GATT…');
-    server = await device.gatt.connect();
-    const svc = await server.getPrimaryService(UUID_SVC);
-    txChar = await svc.getCharacteristic(UUID_TX);
-    rxChar = await svc.getCharacteristic(UUID_RX);
-    await txChar.startNotifications();
-    txChar.addEventListener('characteristicvaluechanged', onData);
-
-    btnC.disabled = true;
-    btnD.disabled = false;
-    btnH.disabled = false;
-    connEl.textContent = 'Подключено: ' + device.name;
-    connEl.style.color = '#28a745';
-    log('Соединение установлено', 'warn');
-    send({ c: 'hello', t: Math.floor(Date.now() / 1000) });
-  } catch (e) {
-    log('Ошибка: ' + e.name + ': ' + e.message, 'err');
-    if (e.message && e.message.toLowerCase().includes('not supported')) {
-      log('Откройте chrome://bluetooth-internals/#devices и нажмите Forget для устройства, затем Ctrl+F5', 'warn');
-    }
-  }
-}
-
-function onDisc() {
-  log('Соединение разорвано', 'warn');
-  btnC.disabled = false;
-  btnD.disabled = true;
-  btnH.disabled = true;
-  connEl.textContent = 'Не подключено';
-  connEl.style.color = '#888';
-  setDot('E', false);
-  setDot('M', false);
-  setDot('H', false);
-}
-
-function disconnect() {
-  if (device && device.gatt && device.gatt.connected) {
-    device.gatt.disconnect();
-  }
-}
-
-function send(obj) {
-  if (!rxChar) return;
-  const data = new TextEncoder().encode(JSON.stringify(obj) + '\n');
-  rxChar.writeValue(data).catch(e => log('TX error: ' + e, 'err'));
-}
-
-// Wi-Fi функции
-btnW.addEventListener('click', () => {
-  wifiPanel.classList.toggle('show');
-  if (wifiPanel.classList.contains('show')) {
-    nets = [];
-    netList.innerHTML = '<li style="cursor:default;">Сканирование…</li>';
-    send({ c: 'scan' });
-  }
+// ---- Разметка датчиков ----
+SENSORS.forEach(s=>{
+  const sec=document.createElement('section'); sec.className='sensor';
+  sec.innerHTML=`<h2>${s.title}<span class="lnk" id="lk-${s.k}"></span></h2><div class="cards">`+
+    s.f.map(f=>`<div class="card" style="border-top:3px solid ${f.col}"><div class="lab">${f.lab}</div><div class="val"><span id="v-${s.k}${f.id}">--</span> <small>${f.unit}</small></div><div class="ts" id="t-${s.k}${f.id}">нет данных</div></div>`).join('')+
+    `</div>`+s.f.map(f=>`<div class="chart"><h3>${f.lab}, ${f.unit} за 12 часов</h3><div><canvas id="c-${s.k}${f.id}"></canvas></div></div>`).join('');
+  $('#sensors').appendChild(sec);
+  s.loading=false;
+  s.f.forEach(f=>{f.pts=[];f.chart=mkChart($('#c-'+s.k+f.id),f);});
 });
 
-function renderNets() {
-  netList.innerHTML = '';
-  nets.forEach((n, i) => {
-    const li = document.createElement('li');
-    li.innerHTML = '<span>' + n.s + '</span><span class="net-rssi">' + n.r + ' dBm · ch' + n.c + '</span>';
-    li.onclick = () => {
-      document.querySelectorAll('.net-list li').forEach(x => x.classList.remove('selected'));
-      li.classList.add('selected');
-      selectedNet = n;
-      wifiSsid.value = n.s;
-      wifiForm.style.display = 'block';
-      wifiPw.focus();
-    };
-    netList.appendChild(li);
+function redraw(){const n=Date.now();SENSORS.forEach(s=>s.f.forEach(f=>{const x=f.chart.options.scales.x;x.min=n-WIN;x.max=n;f.chart.update('none');}));}
+setInterval(redraw,3e4); redraw();
+
+function pushPt(f,x,y){
+  const a=f.pts,l=a[a.length-1];
+  if(l&&l.y!==null&&x-l.x>GAP)a.push({x:l.x+1,y:null});
+  a.push({x,y});
+  const lim=Date.now()-WIN-36e5;while(a.length&&a[0].x<lim)a.shift();
+}
+function setCard(s,f,val,when){
+  $('#v-'+s.k+f.id).textContent=val.toFixed(f.d);
+  $('#t-'+s.k+f.id).textContent='обновлено '+new Date(when).toLocaleTimeString();
+}
+function onLive(m){
+  const s=SENSORS.find(x=>x.k===m.k);if(!s)return;const n=Date.now();
+  s.f.forEach(f=>{
+    const v=m[f.id];if(typeof v!=='number')return;
+    setCard(s,f,v,n);
+    const l=f.pts[f.pts.length-1];
+    if(!s.loading&&(!l||n-l.x>=STEP)){pushPt(f,n,v);f.chart.update('none');}
+  });
+}
+function loadHist(k,d){
+  const s=SENSORS.find(x=>x.k===k);if(!s)return;
+  d.forEach(r=>s.f.forEach((f,i)=>{if(r[1+i]!=null)pushPt(f,r[0]*1000,r[1+i]);}));
+}
+function lastCards(s){
+  s.f.forEach(f=>{
+    for(let i=f.pts.length-1;i>=0;i--)if(f.pts[i].y!==null){
+      if($('#v-'+s.k+f.id).textContent==='--')setCard(s,f,f.pts[i].y,f.pts[i].x);break;}
   });
 }
 
-btnWifiCancel.addEventListener('click', () => {
-  wifiForm.style.display = 'none';
-  wifiPw.value = '';
-  selectedNet = null;
-});
+// Связь с датчиком по ESP-NOW: (connect) / (error); при потере связи показания обнуляются
+function zeroCards(s){
+  s.f.forEach(f=>{$('#v-'+s.k+f.id).textContent=(0).toFixed(f.d);$('#t-'+s.k+f.id).textContent='нет связи';});
+}
+function setLink(k,ok){
+  const s=SENSORS.find(x=>x.k===k);if(!s||!s.link)return;
+  const e=$('#lk-'+k);e.textContent=ok?'(connect)':'(error)';e.className='lnk '+(ok?'ok':'bad');
+  if(!ok)zeroCards(s);
+}
 
-btnWifiConnect.addEventListener('click', () => {
-  if (!selectedNet) return;
-  wifiStatus.className = 'wifi-status';
-  wifiStatus.textContent = 'Подключение…';
-  send({ c: 'wifi', s: selectedNet.s, p: wifiPw.value });
-  wifiForm.style.display = 'none';
-});
+// ---- Toast ----
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),6000);}
 
-btnH.addEventListener('click', () => {
-  log('Запрос истории…');
-  send({ c: 'hist', k: 'E', h: 12 });
-  send({ c: 'hist', k: 'M', h: 12 });
-  send({ c: 'hist', k: 'H', h: 12 });
-});
+// ---- BLE ----
+let dev,rxc,dec,rxBuf='',wq=Promise.resolve(),userDisc=false,queue=[];
+function setBle(text,on){$('#st').textContent=text;$('#dot').className='dot'+(on?' on':'');
+  $('#bConn').classList.toggle('hide',!!on);$('#bDisc').classList.toggle('hide',!on);$('#wifiBtn').disabled=!on;
+  if(!on){$('#title').textContent='IQ Home';SENSORS.forEach(s=>{const e=$('#lk-'+s.k);if(e){e.textContent='';e.className='lnk';}});}}
 
-btnC.addEventListener('click', connect);
-btnD.addEventListener('click', disconnect);
+async function bleConnect(){
+  if(!navigator.bluetooth){setBle('Web Bluetooth недоступен: нужен Chrome и страница по HTTPS',false);return;}
+  userDisc=false;
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'IQ Home'}],optionalServices:[SERVICE]});
+    dev.addEventListener('gattserverdisconnected',onDrop);
+    await openGatt();
+  }catch(e){setBle('Ошибка: '+e.message,false);}
+}
+async function openGatt(){
+  const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService(SERVICE);
+  const tx=await svc.getCharacteristic(TX);rxc=await svc.getCharacteristic(RX);
+  tx.addEventListener('characteristicvaluechanged',onChunk);
+  await tx.startNotifications();
+  rxBuf='';dec=new TextDecoder();
+  setBle('Подключено: '+dev.name,true);
+  send({c:'hello',t:Math.floor(Date.now()/1000)});
+}
+async function onDrop(){
+  if(userDisc)return;
+  setBle('Связь потеряна, переподключение…',false);
+  for(let i=0;i<3&&!userDisc;i++){
+    await new Promise(r=>setTimeout(r,2000));
+    try{await openGatt();return;}catch(e){}
+  }
+  setBle('Нет связи с платой',false);
+}
+function send(o){
+  const b=new TextEncoder().encode(JSON.stringify(o)+'\n');
+  wq=wq.then(async()=>{for(let i=0;i<b.length;i+=20){const c=b.slice(i,i+20);
+    await(rxc.writeValueWithResponse?rxc.writeValueWithResponse(c):rxc.writeValue(c));}}).catch(e=>console.warn(e));
+  return wq;
+}
+function onChunk(e){
+  rxBuf+=dec.decode(e.target.value,{stream:true});
+  let i;while((i=rxBuf.indexOf('\n'))>=0){
+    const line=rxBuf.slice(0,i);rxBuf=rxBuf.slice(i+1);
+    try{onMsg(JSON.parse(line));}catch(x){console.warn('bad line',line);}
+  }
+}
+function nextHist(){
+  const k=queue.shift();if(!k)return;
+  const s=SENSORS.find(x=>x.k===k);s.loading=true;s.f.forEach(f=>f.pts.length=0);
+  send({c:'hist',k,h:12});
+}
+function onMsg(m){
+  switch(m.m){
+    case 'hello':
+      $('#title').textContent=m.name;document.title=m.name;
+      wifiState(m.wifi);mem(m.st);Object.entries(m.links||{}).forEach(([k,v])=>setLink(k,v));
+      queue=SENSORS.map(s=>s.k);nextHist();break;
+    case 'hist':loadHist(m.k,m.d);break;
+    case 'hist_end':{const s=SENSORS.find(x=>x.k===m.k);if(s){s.loading=false;lastCards(s);}redraw();nextHist();break;}
+    case 'live':onLive(m);break;
+    case 'state':setLink(m.k,m.ok);break;
+    case 'net':nets.push(m);renderNets();break;
+    case 'scan_end':scanning=false;renderNets();break;
+    case 'wifi':onWifi(m);break;
+  }
+}
+function mem(st){const kb=n=>Math.round(n/1024);
+  $('#mem').textContent=st?`Память платы: данные ${kb(st.used)} из ${kb(st.max)} КБ, свободно ${kb(st.free)} КБ. Хранение: 31 день.`:'';}
 
-window.addEventListener('load', () => {
-  setTimeout(initCharts, 500);
-});
+// ---- Wi-Fi ----
+const wb=$('#wifiBtn'),wd=$('#wd');let nets=[],sel=null,scanning=false,wTimer;
+function wifiState(w){
+  wb.className='';wb.textContent='';
+  if(w&&w.ok){
+    wb.classList.add('ok');
+    const a=document.createElement('b');a.textContent=w.s;
+    const b=document.createElement('small');b.textContent=(w.ip||'нет адреса')+(w.live===false?' (не в сети)':'');
+    wb.append(a,b);
+  }else wb.textContent='Wi-Fi';
+}
+function wifiFail(text){
+  clearTimeout(wTimer);wb.className='fail';wb.textContent='Wi-Fi';toast(text);
+  setTimeout(()=>{if(wb.classList.contains('fail'))wb.className='';},4000);
+}
+function onWifi(m){
+  clearTimeout(wTimer);
+  if(!m.ok){wifiFail({password:'Неверный пароль',timeout:'Сеть не отвечает',empty:'Выберите сеть'}[m.err]||'Не удалось подключиться');return;}
+  wifiState({ok:true,s:m.s,ip:m.ip,live:m.keep});
+  if(!m.keep)toast('Сеть сохранена. Плата подключается к ней только для синхронизации времени и затем отключается, чтобы не мешать приёму датчиков.');
+}
+function renderNets(){
+  const box=$('#nets');box.textContent='';
+  if(!nets.length){box.textContent=scanning?'Поиск сетей…':'Сети не найдены';return;}
+  nets.forEach(n=>{
+    const b=document.createElement('button');b.className='net'+(sel&&sel.s===n.s?' sel':'');
+    const a=document.createElement('span');a.textContent=(n.a?'🔒 ':'')+n.s;
+    const r=document.createElement('span');r.textContent=n.r+' дБм';
+    b.append(a,r);b.onclick=()=>{sel=n;$('#pw').disabled=!n.a;renderNets();};box.appendChild(b);
+  });
+}
+function scanNets(){nets=[];sel=null;scanning=true;$('#pw').value='';$('#pw').disabled=false;renderNets();send({c:'scan'});}
+
+wb.onclick=()=>{wd.showModal();scanNets();};
+$('#wScan').onclick=scanNets;
+$('#wCancel').onclick=()=>wd.close();
+$('#wGo').onclick=()=>{
+  const pw=$('#pw').value;
+  if(!sel){toast('Выберите сеть из списка');return;}
+  if(sel.a&&!pw){toast('Введите пароль сети');return;}
+  send({c:'wifi',s:sel.s,p:sel.a?pw:''});
+  wd.close();wb.className='busy';wb.textContent='Подключение…';
+  wTimer=setTimeout(()=>wifiFail('Плата не ответила'),40000);
+};
+
+$('#bConn').onclick=bleConnect;
+$('#bDisc').onclick=()=>{userDisc=true;if(dev&&dev.gatt.connected)dev.gatt.disconnect();setBle('Не подключено',false);wifiState(null);wb.disabled=true;};
 </script>
 </body>
 </html>
