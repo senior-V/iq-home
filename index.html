@@ -63,7 +63,6 @@
 </div>
 
 <div class="grid">
-  <!-- IQ Energy -->
   <div class="card">
     <h2><span id="dot-E" class="dot"></span>IQ Energy</h2>
     <div class="row"><span class="lbl">Напряжение U</span>
@@ -74,7 +73,6 @@
       <span class="val"><span id="v-E-p">—</span><span class="unit">Вт</span></span></div>
   </div>
 
-  <!-- IQ Meteo (улица) -->
   <div class="card">
     <h2><span id="dot-M" class="dot"></span>IQ Meteo · Улица</h2>
     <div class="row"><span class="lbl">Температура</span>
@@ -83,7 +81,6 @@
       <span class="val"><span id="v-M-h">—</span><span class="unit">%</span></span></div>
   </div>
 
-  <!-- IQ Meteo Home (дом) -->
   <div class="card">
     <h2><span id="dot-H" class="dot"></span>IQ Meteo Home · Дом</h2>
     <div class="row"><span class="lbl">Температура</span>
@@ -111,22 +108,21 @@
 <div id="log">Ожидание подключения…</div>
 
 <script>
-// ---------- BLE UUID (Nordic UART Service, как в ble_link.py) ----------
+// ВАЖНО: замените UUID на те, что используются в вашем ble_link.py
 const UUID_SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-const UUID_TX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // ESP → браузер
-const UUID_RX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // браузер → ESP
+const UUID_TX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const UUID_RX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 
 let device, server, txChar, rxChar;
 const btnC = document.getElementById('btnC');
-const const btnD = document.getElementById('btnD');
+const btnD = document.getElementById('btnD');
 const btnH = document.getElementById('btnH');
 const logEl = document.getElementById('log');
 
-// ---------- Буферы для графиков ----------
 const MAX_POINTS = 300;
 const bufE = { t: [], v: [], i: [], p: [] };
-const bufT = { t: [], m: [], h: [] };   // улица
-const bufH = { t: [], m: [], h: [] };   // дом
+const bufT = { t: [], m: [], h: [] };
+const bufH = { t: [], m: [], h: [] };
 
 function fmtTime(ts) {
   const d = new Date(ts * 1000);
@@ -146,7 +142,6 @@ function pushLive(key, ts, vals) {
   updateCharts();
 }
 
-// ---------- Графики ----------
 const commonOpts = (yLabel) => ({
   responsive: true, maintainAspectRatio: false, animation: false,
   scales: {
@@ -211,7 +206,6 @@ function updateCharts() {
   chE.update('none'); chT.update('none'); chH.update('none');
 }
 
-// ---------- Лог ----------
 function log(msg, cls) {
   const t = new Date().toLocaleTimeString();
   const span = cls ? `<span class="${cls}">${msg}</span>` : msg;
@@ -219,11 +213,9 @@ function log(msg, cls) {
   logEl.scrollTop = logEl.scrollHeight;
 }
 
-// ---------- Обновление значений и статусов ----------
 function setVal(id, v) { document.getElementById(id).textContent = v; }
 function setDot(k, ok) {
-  const d = document.getElementById('dot-' + k);
-  d.className = 'dot ' + (ok ? 'on' : 'off');
+  document.getElementById('dot-' + k).className = 'dot ' + (ok ? 'on' : 'off');
 }
 
 function applyLive(m) {
@@ -233,13 +225,12 @@ function applyLive(m) {
     setVal('v-E-p', m.p >= 1000 ? Math.round(m.p) : m.p.toFixed(1));
     pushLive('E', Math.floor(Date.now()/1000), [m.v, m.i, m.p]);
   } else if (m.k === 'M' || m.k === 'H') {
-    setVal(`v-${m.k}-t`, m.t.toFixed(1));
-    setVal(`v-${m.k}-h`, Math.round(m.h));
+    setVal('v-' + m.k + '-t', m.t.toFixed(1));
+    setVal('v-' + m.k + '-h', Math.round(m.h));
     pushLive(m.k, Math.floor(Date.now()/1000), [m.t, m.h]);
   }
 }
 
-// ---------- Обработка входящих BLE-сообщений ----------
 let lineBuf = '';
 function onData(ev) {
   lineBuf += new TextDecoder().decode(ev.target.value);
@@ -253,7 +244,7 @@ function onData(ev) {
       if (m.m === 'live')       applyLive(m);
       else if (m.m === 'state') setDot(m.k, !!m.ok);
       else if (m.m === 'hello') {
-        log(`Подключено: ${m.name}`);
+        log('Подключено: ' + m.name);
         if (m.links) for (const k in m.links) setDot(k, m.links[k]);
       }
       else if (m.m === 'hist') {
@@ -264,18 +255,17 @@ function onData(ev) {
         }
       }
       else if (m.m === 'hist_end') {
-        log(`История ${m.k}: получено ${m.n} точек`);
+        log('История ' + m.k + ': получено ' + m.n + ' точек');
       }
       else { log('← ' + line); }
     } catch (e) { log('JSON error: ' + line, 'err'); }
   }
 }
 
-// ---------- Подключение / отключение ----------
 async function connect() {
   try {
     if (!navigator.bluetooth) {
-      log('Web Bluetooth не поддерживается в этом браузере', 'err');
+      log('Web Bluetooth не поддерживается. Используйте Chrome/Edge на ПК или Android.', 'err');
       return;
     }
     log('Выберите устройство IQ Home…');
